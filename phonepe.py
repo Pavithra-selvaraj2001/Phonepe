@@ -64,14 +64,16 @@ if panel=='TRANSACTION':
        group by month, state;
        """
        df = pd.read_sql(query, db_connection)
-       select_states = st.selectbox("Select State",df['state'].unique())
-       filter_state = df[df['state']==select_states]
+       select_states = st.multiselect("Select State",df['state'].unique())
+       filter_state = df[df['state'].isin(select_states)]
        filter_state = filter_state.sort_values(by='month')
+       state_text = ", ".join(select_states).upper()
        fig = px.line(
           filter_state,
           x = 'month',
           y = 'avg_amount',
-          title = f'Monthly Wise Average Transaction in {select_states.upper()}',
+          color = 'state',
+          title = f'Monthly Wise Average Transaction in {state_text.upper()}',
           markers = True
        )
        fig.update_layout(
@@ -172,12 +174,23 @@ if panel == 'INSURANCE':
      filter_year = df[df['year']==selected_year]
      filter_year = filter_year.sort_values(by='total_transaction', ascending=False)
      filter_year = filter_year.head(5)
-     fig, axes = plt.subplots(2,2,figsize = (15,15))
+     fig, axes = plt.subplots(1,2,figsize = (16,6))
      sns.barplot(data = filter_year, x='entityName',
-                  y='total_transaction', color='orange', ax= axes[0,0])
-     sns.histplot(data = filter_year, x='total_transaction',  color='red',kde='True', ax= axes[0,1])
-     sns.histplot(data = filter_year, x='total_amount', kde=True, color='blue',ax=axes[1,0])
-     sns.barplot(data = filter_year, x='entityName', y='total_amount',color='green', ax=axes[1,1])
+                  y='total_transaction', color='orange', ax= axes[0])
+     axes[0].set_title(f"Top 5 Entities by Total Transactions\nYear: {selected_year}",
+    fontsize=14,pad=15)
+     axes[0].set_xlabel("Entity Name", fontsize=14)
+     axes[0].set_ylabel("Total Transaction", fontsize=14)
+     axes[0].tick_params(axis='x', labelsize=14, rotation=45)
+     axes[0].tick_params(axis='y', labelsize=14)
+   
+     sns.barplot(data = filter_year, x='entityName', y='total_amount',color='green', ax=axes[1])
+     axes[1].set_title(f"Top 5 Entities by Total Amount\nYear: {selected_year}",
+    fontsize=14,pad=15)
+     axes[1].set_xlabel("Entity Name", fontsize=14)
+     axes[1].set_ylabel("Total Amount", fontsize=14)
+     axes[1].tick_params(axis='x', labelsize=14, rotation= 45)
+     axes[1].tick_params(axis='y', labelsize=14)
      st.pyplot(fig)
 
 if panel == "USER":
@@ -251,37 +264,65 @@ if panel == "USER":
             "Delhi": "Delhi",  # keep
          })
       #st.write(df)
+
+      col1, col2 = st.columns(2)
+
+      with col1:
+         fig_active = px.choropleth(
+            filter_year,
+            geojson=state_geojson,
+            featureidkey="properties.ST_NM",
+            locations="state",
+            color="Active_users",
+            color_continuous_scale="Greens",
+            title="Active Users"
+         )
+         fig_active.update_geos(fitbounds="locations", visible=False)
+         st.plotly_chart(fig_active)
+
+      with col2:
+         fig_inactive = px.choropleth(
+            filter_year,
+            geojson=state_geojson,
+            featureidkey="properties.ST_NM",
+            locations="state",
+            color="Inactive_users",
+            color_continuous_scale="Reds",
+            title="Inactive Users"
+         )
+         fig_inactive.update_geos(fitbounds="locations", visible=False)
+         st.plotly_chart(fig_inactive)
       
-      fig = px.choropleth(
-      filter_year,
-      geojson=state_geojson,
-      featureidkey="properties.ST_NM",
-      locations="state",
-      color="Active_users",  
-      hover_name = "state",
-      hover_data = {
-         'Active_users' : ":.2%",
-         'Inactive_users' : ":.2%"
-      },
-      color_continuous_scale="Viridis", 
-      title=f"State-Wise Analysis of Active and Inactive Users by Year {selected_year}"
-      )
+      # fig = px.choropleth(
+      # filter_year,
+      # geojson=state_geojson,
+      # featureidkey="properties.ST_NM",
+      # locations="state",
+      # color="Active_users",  
+      # hover_name = "state",
+      # hover_data = {
+      #    'Active_users' : ":.2%",
+      #    'Inactive_users' : ":.2%"
+      # },
+      # color_continuous_scale="Viridis", 
+      # title=f"State-Wise Analysis of Active and Inactive Users by Year {selected_year}"
+      # )
 
-      fig.update_geos(fitbounds="locations", visible=False)
+      # fig.update_geos(fitbounds="locations", visible=False)
 
-      fig.update_layout(
-            title_x=0.5,         # center the title
-            margin={"r":0, "t":40, "l":0, "b":0}
-         )
+      # fig.update_layout(
+      #       title_x=0.5,         # center the title
+      #       margin={"r":0, "t":40, "l":0, "b":0}
+      #    )
 
-      fig.update_layout(
-            coloraxis_colorbar=dict(
-               title="Active and Inactive Users(%)",
-               tickformat = ".0%"
-            )
-         )
+      # fig.update_layout(
+      #       coloraxis_colorbar=dict(
+      #          title="Active and Inactive Users(%)",
+      #          tickformat = ".0%"
+      #       )
+      #    )
 
-      st.plotly_chart(fig, use_container_width=True)
+      # st.plotly_chart(fig, use_container_width=True)
 
 
 
